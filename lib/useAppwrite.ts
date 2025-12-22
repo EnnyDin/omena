@@ -1,55 +1,54 @@
-import { Alert } from "react-native";
 import { useEffect, useState, useCallback } from "react";
+import { Alert } from "react-native";
 
-interface UseAppwriteOptions<T, P extends Record<string, string | number>> {
-  fn: (params: P) => Promise<T>;
-  params?: P;
+interface UseAppwriteOptions<T> {
+  fn: () => Promise<T>;
+  params?: object;
   skip?: boolean;
 }
 
-interface UseAppwriteReturn<T, P> {
+interface UseAppwriteResult<T> {
   data: T | null;
   loading: boolean;
   error: string | null;
-  refetch: (newParams: P) => Promise<void>;
+  refetch: (newParams?: any) => Promise<void>;
 }
 
-export const useAppwrite = <T, P extends Record<string, string | number>>({
-  fn,
-  params = {} as P,
-  skip = false,
-}: UseAppwriteOptions<T, P>): UseAppwriteReturn<T, P> => {
+export const useAppwrite = <T>({ 
+  fn, 
+  params = {}, 
+  skip = false 
+}: UseAppwriteOptions<T>): UseAppwriteResult<T> => {
   const [data, setData] = useState<T | null>(null);
   const [loading, setLoading] = useState(!skip);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchData = useCallback(
-    async (fetchParams: P) => {
-      setLoading(true);
-      setError(null);
-
-      try {
-        const result = await fn(fetchParams);
-        setData(result);
-      } catch (err: unknown) {
-        const errorMessage =
-          err instanceof Error ? err.message : "An unknown error occurred";
-        setError(errorMessage);
-        Alert.alert("Error", errorMessage);
-      } finally {
-        setLoading(false);
-      }
-    },
-    [fn]
-  );
+  const fetchData = useCallback(async (fetchParams?: any) => {
+    setLoading(true);
+    setError(null);
+    
+    try {
+      const result = await fn();
+      setData(result);
+    } catch (err: any) {
+      // We only capture the error message to keep the state clean
+      const errorMessage = err instanceof Error ? err.message : String(err);
+      setError(errorMessage);
+      
+      // We don't alert here because some errors (like 401) are expected behavior
+      console.log("useAppwrite execution handled error"); 
+    } finally {
+      setLoading(false);
+    }
+  }, [fn]);
 
   useEffect(() => {
     if (!skip) {
-      fetchData(params);
+      fetchData();
     }
-  }, []);
+  }, [fetchData, skip]);
 
-  const refetch = async (newParams: P) => await fetchData(newParams);
+  const refetch = async (newParams?: any) => await fetchData(newParams);
 
   return { data, loading, error, refetch };
 };
