@@ -8,6 +8,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { Platform } from "react-native";
 
 import { login } from "@/lib/appwrite";
 import { Redirect } from "expo-router";
@@ -23,7 +24,9 @@ const Auth = () => {
   const handleLogin = async () => {
     const result = await login();
     if (result) {
-      refetch();
+      if (Platform.OS !== "web") {
+        refetch();
+      }
     } else {
       Alert.alert("Error", "Failed to login");
     }

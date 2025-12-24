@@ -1,6 +1,7 @@
-import React, { createContext, useContext, ReactNode } from "react";
+import React, { createContext, useContext, ReactNode, useEffect } from "react";
+import { Platform } from "react-native";
 
-import { getCurrentUser } from "./appwrite";
+import { getCurrentUser, account } from "./appwrite";
 import { useAppwrite } from "./useAppwrite";
 import { Redirect } from "expo-router";
 
@@ -34,6 +35,24 @@ export const GlobalProvider = ({ children }: GlobalProviderProps) => {
   });
 
   const isLogged = !!user;
+
+  useEffect(() => {
+    if (Platform.OS === "web" && typeof window !== "undefined") {
+      const url = window.location.href;
+      const urlObj = new URL(url);
+      const secret = urlObj.searchParams.get("secret");
+      const userId = urlObj.searchParams.get("userId");
+      if (secret && userId) {
+        account
+          .createSession(userId, secret)
+          .then(() => {
+            refetch();
+            window.history.replaceState({}, "", "/");
+          })
+          .catch(console.error);
+      }
+    }
+  }, [refetch]);
 
   return (
     <GlobalContext.Provider

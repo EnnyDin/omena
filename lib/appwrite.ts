@@ -10,6 +10,7 @@ import {
 } from "react-native-appwrite";
 import * as Linking from "expo-linking";
 import { openAuthSessionAsync } from "expo-web-browser";
+import { Platform } from "react-native";
 
 export const config = {
   platform: "com.jsm.restate",
@@ -26,10 +27,12 @@ export const config = {
 };
 
 export const client = new Client();
-client
-  .setEndpoint(config.endpoint!)
-  .setProject(config.projectId!)
-  .setPlatform(config.platform!);
+client.setEndpoint(config.endpoint!).setProject(config.projectId!);
+if (Platform.OS !== "web") {
+  client.setPlatform(config.platform!);
+} else {
+  client.setPlatform("localhost");
+}
 
 export const avatar = new Avatars(client);
 export const account = new Account(client);
@@ -46,22 +49,29 @@ export async function login() {
     );
     if (!response) throw new Error("Create OAuth2 token failed");
 
-    const browserResult = await openAuthSessionAsync(
-      response.toString(),
-      redirectUri
-    );
-    if (browserResult.type !== "success")
-      throw new Error("Create OAuth2 token failed");
+    if (Platform.OS === "web") {
+      if (typeof window !== "undefined") {
+        window.location.href = response.toString();
+      }
+      return true;
+    } else {
+      const browserResult = await openAuthSessionAsync(
+        response.toString(),
+        redirectUri
+      );
+      if (browserResult.type !== "success")
+        throw new Error("Create OAuth2 token failed");
 
-    const url = new URL(browserResult.url);
-    const secret = url.searchParams.get("secret")?.toString();
-    const userId = url.searchParams.get("userId")?.toString();
-    if (!secret || !userId) throw new Error("Create OAuth2 token failed");
+      const url = new URL(browserResult.url);
+      const secret = url.searchParams.get("secret")?.toString();
+      const userId = url.searchParams.get("userId")?.toString();
+      if (!secret || !userId) throw new Error("Create OAuth2 token failed");
 
-    const session = await account.createSession(userId, secret);
-    if (!session) throw new Error("Failed to create session");
+      const session = await account.createSession(userId, secret);
+      if (!session) throw new Error("Failed to create session");
 
-    return true;
+      return true;
+    }
   } catch (error) {
     console.error(error);
     return false;
@@ -151,17 +161,77 @@ export async function getProperties({
   }
 }
 
-// write function to get property by id
-export async function getPropertyById({ id }: { id: string }) {
+// write function to get agent by id
+export async function getAgentById({ id }: { id: string }) {
   try {
     const result = await databases.getDocument(
       config.databaseId!,
-      config.propertiesCollectionId!,
+      config.agentsCollectionId!,
       id
     );
     return result;
   } catch (error) {
     console.error(error);
     return null;
+  }
+}
+
+// Function to create a new property
+export async function createProperty(propertyData: {
+  name: string;
+  type: string;
+  description: string;
+  address: string;
+  price: number;
+  area: number;
+  bedrooms: number;
+  bathrooms: number;
+  rating: number;
+  image: string;
+  geolocation: string;
+}) {
+  try {
+    const result = await databases.createDocument(
+      config.databaseId!,
+      config.propertiesCollectionId!,
+      ID.unique(),
+      propertyData
+    );
+
+    console.log("Property created successfully:", result);
+    return result;
+  } catch (error) {
+    console.error("Failed to create property:", error);
+    throw error;
+  }
+}
+
+// Function to update a property (only by creator)
+export async function updateProperty(id: string, propertyData: Partial<{
+  name: string;
+  type: string;
+  description: string;
+  address: string;
+  price: number;
+  area: number;
+  bedrooms: number;
+  bathrooms: number;
+  rating: number;
+  image: string;
+  geolocation: string;
+}>) {
+  try {
+    const result = await databases.updateDocument(
+      config.databaseId!,
+      config.propertiesCollectionId!,
+      id,
+      propertyData
+    );
+
+    console.log("Property updated successfully:", result);
+    return result;
+  } catch (error) {
+    console.error("Failed to update property:", error);
+    throw error;
   }
 }

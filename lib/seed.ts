@@ -101,6 +101,7 @@ async function seed() {
           name: `Agent ${i}`,
           email: `agent${i}@example.com`,
           avatar: agentImages[Math.floor(Math.random() * agentImages.length)],
+          status: "active", // Add required status field
         }
       );
       agents.push(agent);
@@ -118,7 +119,8 @@ async function seed() {
           name: `Reviewer ${i}`,
           avatar: reviewImages[Math.floor(Math.random() * reviewImages.length)],
           review: `This is a review by Reviewer ${i}.`,
-          rating: Math.floor(Math.random() * 5) + 1, // Rating between 1 and 5
+          rating: Math.floor(Math.random() * 5) + 1,
+          userId: `user_${i}`, // Add required userId field
         }
       );
       reviews.push(review);
@@ -166,13 +168,15 @@ async function seed() {
           type: propertyTypes[Math.floor(Math.random() * propertyTypes.length)],
           description: `This is the description for Property ${i}.`,
           address: `123 Property Street, City ${i}`,
-          geolocation: `192.168.1.${i}, 192.168.1.${i}`,
-          price: Math.floor(Math.random() * 9000) + 1000,
+          geolocation: JSON.stringify({
+            latitude: 37.7749 + Math.random() * 0.1,
+            longitude: -122.4194 + Math.random() * 0.1,
+          }),
+          price: Math.floor(Math.random() * 9000000) + 100000,
           area: Math.floor(Math.random() * 3000) + 500,
           bedrooms: Math.floor(Math.random() * 5) + 1,
           bathrooms: Math.floor(Math.random() * 5) + 1,
-          rating: Math.floor(Math.random() * 5) + 1,
-          facilities: selectedFacilities,
+          rating: (Math.random() * 5).toFixed(1),
           image: image,
           agent: assignedAgent.$id,
           reviews: assignedReviews.map((review) => review.$id),

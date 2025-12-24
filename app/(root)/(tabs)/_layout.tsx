@@ -1,5 +1,6 @@
-import { Tabs } from "expo-router";
+import { Tabs, Slot } from "expo-router";
 import { Image, ImageSourcePropType, Text, View } from "react-native";
+import { Platform } from "react-native";
 
 import icons from "@/constants/icons";
 
@@ -32,6 +33,10 @@ const TabIcon = ({
 );
 
 const TabsLayout = () => {
+  if (Platform.OS === "web") {
+    return <Slot />;
+  }
+
   return (
     <Tabs
       screenOptions={{

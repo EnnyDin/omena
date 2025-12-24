@@ -55,6 +55,8 @@ const Home = () => {
 
   const handleCardPress = (id: string) => router.push(`/properties/${id}`);
 
+  const handleAddProperty = () => router.push("/properties/add");
+
   return (
     <SafeAreaView className="h-full bg-white">
       <FlatList
@@ -92,7 +94,12 @@ const Home = () => {
                   </Text>
                 </View>
               </View>
-              <Image source={icons.bell} className="size-6" />
+              <View className="flex flex-row items-center gap-3">
+                <TouchableOpacity onPress={handleAddProperty}>
+                  <Image source={icons.edit} className="size-6" />
+                </TouchableOpacity>
+                <Image source={icons.bell} className="size-6" />
+              </View>
             </View>
 
             <Search />
@@ -129,8 +136,6 @@ const Home = () => {
                 />
               )}
             </View>
-
-            {/* <Button title="seed" onPress={seed} /> */}
 
             <View className="mt-5">
               <View className="flex flex-row items-center justify-between">
