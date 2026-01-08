@@ -452,23 +452,95 @@ export async function uploadImage(file: {
   size: number;
 }): Promise<string | null> {
   try {
-    const uploadedFile = await storage.createFile(
-      config.storageId,
-      ID.unique(),
-      {
-        name: file.name,
-        type: file.type,
-        size: file.size,
-        uri: file.uri,
+    console.log("Starting image upload:", file.name, "Size:", file.size, "Type:", file.type);
+    
+    let uploadedFile;
+
+    // Check if we're on web platform
+    const isWeb = typeof window !== "undefined" && Platform.OS === "web";
+
+    if (isWeb) {
+      // For web, use direct REST API call with proper FormData
+      console.log("Web upload path selected");
+
+      const response = await fetch(file.uri);
+      const blob = await response.blob();
+      console.log("Blob fetched, size:", blob.size);
+
+      // Get current session token
+      const session = await account.getSession('current');
+      if (!session) {
+        throw new Error("No active session for upload");
       }
-    );
-    
+      console.log("Session obtained:", session.$id);
+
+      // Generate unique fileId for the upload
+      const fileId = ID.unique();
+      console.log("Generated fileId:", fileId);
+
+      // Create FormData for direct API call
+      const formData = new FormData();
+      // @ts-ignore - React Native Web doesn't have proper FormData types
+      formData.append('file', blob, file.name);
+
+      // Direct API call to Appwrite - fileId must be in URL path
+      const uploadResponse = await fetch(
+        `${config.endpoint}/storage/buckets/${config.storageId}/files/${fileId}`,
+        {
+          method: 'POST',
+          headers: {
+            'X-Appwrite-Project': config.projectId,
+            'X-Appwrite-Session': session.secret || '',
+          },
+          body: formData,
+        }
+      );
+
+      console.log("Upload response status:", uploadResponse.status);
+
+      if (!uploadResponse.ok) {
+        const errorText = await uploadResponse.text();
+        console.error("Upload failed with response:", errorText);
+        throw new Error(`Upload failed: ${uploadResponse.status} - ${errorText}`);
+      }
+
+      const uploadResult = await uploadResponse.json();
+      console.log("Upload result:", uploadResult);
+      uploadedFile = { $id: uploadResult.$id };
+    } else {
+      // For native platforms (iOS/Android), use react-native-appwrite
+      console.log("Native upload path selected");
+      
+      // Validate file size (Appwrite default limit is 5MB per file)
+      const maxSize = 5 * 1024 * 1024; // 5MB
+      if (file.size > maxSize) {
+        throw new Error(`File size exceeds maximum limit of 5MB. Current size: ${(file.size / (1024 * 1024)).toFixed(2)}MB`);
+      }
+
+      // Create file using react-native-appwrite SDK
+      uploadedFile = await storage.createFile(
+        config.storageId,
+        ID.unique(),
+        {
+          name: file.name,
+          type: file.type,
+          size: file.size,
+          uri: file.uri,
+        }
+      );
+      console.log("File created in storage:", uploadedFile.$id);
+    }
+
+    // Get the file view URL
     const fileUrl = storage.getFileView(config.storageId, uploadedFile.$id);
+    console.log("Image uploaded successfully. URL:", fileUrl.toString());
     
-    console.log("Image uploaded successfully:", uploadedFile.$id);
     return fileUrl.toString();
-  } catch (error) {
-    console.error("Upload image error:", error);
+  } catch (error: any) {
+    console.error("Upload image error:", error.message || error);
+    if (error.response) {
+      console.error("Response data:", error.response);
+    }
     return null;
   }
 }

@@ -21,7 +21,7 @@ import icons from "@/constants/icons";
 const AddProperty = () => {
   const [loading, setLoading] = useState(false);
   const [imageUri, setImageUri] = useState<string | null>(null);
-  const [imageInfo, setImageInfo] = useState<{ uri: string; size: number } | null>(null);
+  const [imageInfo, setImageInfo] = useState<{ uri: string; size: number; type: string } | null>(null);
   
   const [formData, setFormData] = useState({
     name: "",
@@ -62,13 +62,14 @@ const AddProperty = () => {
         const asset = result.assets[0];
         setImageUri(asset.uri);
         
-        // Get file size - fetch the file to get actual size
+        // Get file size and mime type
         const response = await fetch(asset.uri);
         const blob = await response.blob();
         
         setImageInfo({
           uri: asset.uri,
           size: blob.size,
+          type: blob.type || 'image/jpeg',
         });
       }
     } catch (error) {
@@ -115,7 +116,7 @@ const AddProperty = () => {
       const imageUrl = await uploadImage({
         uri: imageInfo.uri,
         name: `property-${Date.now()}.jpg`,
-        type: "image/jpeg",
+        type: imageInfo.type || "image/jpeg",
         size: imageInfo.size,
       });
 
