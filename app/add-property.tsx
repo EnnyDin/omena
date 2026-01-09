@@ -52,7 +52,7 @@ const AddProperty = () => {
   const pickImage = async () => {
     try {
       const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        mediaTypes: ['images'],
         allowsEditing: true,
         aspect: [4, 3],
         quality: 0.8,
@@ -146,7 +146,10 @@ const AddProperty = () => {
           [
             {
               text: "OK",
-              onPress: () => router.back(),
+              onPress: () => {
+                // Navigate to home and force refresh
+                router.replace("/(root)/(tabs)");
+              },
             },
           ]
         );

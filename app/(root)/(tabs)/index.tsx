@@ -7,8 +7,9 @@ import {
   View,
 } from "react-native";
 import { useEffect } from "react";
-import { router, useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams, useFocusEffect } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useCallback } from "react";
 
 import icons from "@/constants/icons";
 
@@ -26,7 +27,7 @@ const Home = () => {
 
   const params = useLocalSearchParams<{ query?: string; filter?: string }>();
 
-  const { data: latestProperties, loading: latestPropertiesLoading } =
+  const { data: latestProperties, loading: latestPropertiesLoading, refetch: refetchLatest } =
     useAppwrite({
       fn: getLatestProperties,
     });
@@ -44,6 +45,18 @@ const Home = () => {
     },
     skip: true,
   });
+
+  // Refetch when screen comes into focus (e.g., after adding a property)
+  useFocusEffect(
+    useCallback(() => {
+      refetchLatest({});
+      refetch({
+        filter: params.filter!,
+        query: params.query!,
+        limit: 6,
+      });
+    }, [params.filter, params.query])
+  );
 
   useEffect(() => {
     refetch({
